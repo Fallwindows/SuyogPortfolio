@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DECA Hospitality Question Bank</title>
+  <meta name="description" content="Original exam-level multiple-choice practice for the DECA Hospitality + Tourism cluster exam, weighted by the 2026-27 blueprint, with reasoning for every answer.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/physicsreview/style.css">
+  <link rel="stylesheet" href="/deca/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/deca/">DECA Hospitality Review</a>
+    <nav>
+      <a href="/deca/learn.html">Learn</a>
+      <a href="/deca/duel.html">1v1</a>
+      <a href="/deca/bank.html" class="active">Question bank</a>
+    </nav>
+  </header>
+
+  <main class="wrap" style="max-width:860px">
+    <section class="hero" style="padding-bottom:8px">
+      <h1>Question bank</h1>
+      <p><span id="bankTotal"></span> original exam-level questions, each with reasoning for the right answer and the tempting wrong ones. Areas are weighted like the 2026–27 state exam.</p>
+    </section>
+
+    <section class="card" id="setup">
+      <h2 style="font-size:18px">Pick a mode</h2>
+      <div class="mode-grid">
+        <label class="mode"><input type="radio" name="mode" value="practice" checked><span><b>Practice</b><br><span class="muted" style="font-size:13px">Reasoning right after each answer.</span></span></label>
+        <label class="mode"><input type="radio" name="mode" value="exam"><span><b>Mock exam</b><br><span class="muted" style="font-size:13px">Blueprint-weighted and timed. Results at the end.</span></span></label>
+        <label class="mode"><input type="radio" name="mode" value="missed"><span><b>Missed questions</b><br><span class="muted" style="font-size:13px">Ones you got wrong last time (<span id="missedCount">0</span>).</span></span></label>
+      </div>
+      <div class="bank-controls">
+        <label class="muted" for="areaSel">Area</label>
+        <select id="areaSel"><option value="all">All areas</option></select>
+        <label class="muted" for="lenSel">Questions</label>
+        <select id="lenSel">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="0">All</option>
+        </select>
+        <button id="go" class="btn primary" type="button">Start</button>
+      </div>
+      <p class="muted" style="font-size:13px" id="setupNote"></p>
+    </section>
+
+    <section class="card" style="margin-top:16px" id="stats">
+      <div style="display:flex;align-items:center;gap:10px">
+        <h2 style="font-size:18px">Your accuracy by area <span class="muted" style="font-size:13px;font-weight:400">· saved in this browser</span></h2>
+        <button id="resetStats" class="btn small" type="button" style="margin-left:auto">Reset</button>
+      </div>
+      <div class="table-wrap"><table id="statTable"><thead><tr><th>Area</th><th class="n">Bank</th><th class="n">Answered</th><th class="n">Correct</th><th style="width:28%">Accuracy</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="card problem hidden" id="run">
+      <div class="q-meta"><span id="rArea"></span><span class="mono" id="rTimer"></span><span id="rCount"></span></div>
+      <div class="q-text" id="rText"></div>
+      <div class="choices" id="rChoices"></div>
+      <div class="explain hidden" id="rExplain"></div>
+      <div class="bank-foot">
+        <button id="rPrev" class="btn" type="button">← Back</button>
+        <span class="muted" id="rScore"></span>
+        <span>
+          <button id="rQuit" class="btn" type="button">End</button>
+          <button id="rNext" class="btn primary" type="button">Next →</button>
+        </span>
+      </div>
+      <div class="navdots" id="rDots"></div>
+    </section>
+
+    <section class="card hidden" id="results">
+      <h2 id="resHead" style="font-size:20px"></h2>
+      <div class="table-wrap"><table id="resTable"><thead><tr><th>Area</th><th class="n">Correct</th><th class="n">Of</th><th class="n">%</th></tr></thead><tbody></tbody></table></div>
+      <h3 style="font-size:16px;margin-top:16px">Review</h3>
+      <div id="resReview"></div>
+      <div class="bank-foot"><span></span><button id="resAgain" class="btn primary" type="button">Back to setup</button></div>
+    </section>
+
+    <p class="muted" style="font-size:13px;margin-top:24px">These questions are original and written for practice. They are not DECA exam items, and this site isn't affiliated with DECA Inc. Keys: A–D to answer, ← → to move.</p>
+  </main>
+
+  <script src="/deca/js/site.js"></script>
+  <script src="/physicsreview/js/pr.js"></script>
+  <script src="/deca/js/data.js"></script>
+  <script src="/deca/js/bank-data.js"></script>
+  <script src="/deca/js/bank.js"></script>
+</body>
+</html>
