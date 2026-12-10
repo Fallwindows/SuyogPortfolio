@@ -221,7 +221,7 @@
   function requestSync() {
     if (topic && !log.length && client && client.connected) client.publish(topic, '{"sync":1}', { qos: 1 });
   }
-  setInterval(requestSync, 2500);
+  setInterval(() => { if (room && !log.length) { requestSync(); render(); } }, 2500);
 
   // ---------- lobbies ----------
   const lobbies = new Map();
@@ -256,10 +256,22 @@
       if (!seatOf(S, me) && S.owners.X && !S.owners.O) serial(() => act({ type: 'join', seat: 'O', name }));
       else if (!seatOf(S, me)) err = 'Someone else just took that seat — you are watching';
     }
+    saveRoom();
     autoSeat();
   }
+  // The relay doesn't keep games, so each browser keeps its rooms' logs (last 5 rooms). A player
+  // who refreshes or reopens the link restores the game and can send it to the other player.
+  const ROOMS_KEY = 'tttp-rooms';
+  function savedRooms() { try { return JSON.parse(localStorage.getItem(ROOMS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function saveRoom() {
+    if (!room || local || !log.length) return;
+    const all = savedRooms(); delete all[room];
+    all[room] = log.map((e) => e.env);
+    const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 5))) delete all[k];
+    try { localStorage.setItem(ROOMS_KEY, JSON.stringify(all)); } catch (e) {}
+  }
   // Nobody picks a side: opening a game link puts you in whichever seat is free (the host is X).
-  let seating = false;
+  let seating = false, enteredAt = 0;
   function autoSeat() {
     if (local || !room || pendingJoin || seating || !log.length || seatOf(S, me)) return;
     const seat = freeSeat(), name = cleanName($('name').value) || myName();
@@ -276,6 +288,9 @@
     log = []; S = newGame(null); mode = 'piece';
     history.replaceState(null, '', `?room=${room}&host=${host}`);
     $('share').textContent = 'Or send this link to a friend: ' + location.href;
+    enteredAt = Date.now();
+    const saved = savedRooms()[room];
+    if (Array.isArray(saved)) serial(() => onLog(saved));
     if (client && client.connected) client.subscribe(topic, { qos: 1 }, requestSync);
     screen('game'); render();
   }
@@ -379,7 +394,7 @@
     else if (!online) st = 'Connecting…';
     else if (S.winner === 'draw') st = 'Draw!';
     else if (S.winner) st = (S.winner === mine ? 'You win' : `${nm(S.winner)} wins`) + (S.byTime ? ' on time' : '') + (S.winner === mine ? '! 🎉' : '!');
-    else if (!seated.X || !seated.O) st = mine ? 'Waiting for opponent…' : !log.length ? 'Loading the game…' : seating ? 'Joining…' : 'Enter your name to join';
+    else if (!seated.X || !seated.O) st = mine ? 'Waiting for opponent…' : !log.length ? (Date.now() - enteredAt > 10000 ? "Can't reach the other player — ask them to refresh their page" : 'Loading the game…') : seating ? 'Joining…' : 'Enter your name to join';
     else if (myTurn) st = hasTri ? 'Your turn — ▲ available' : 'Your turn — place your piece';
     else st = mine ? `${nm(S.turn)}'s turn` : `Spectating — ${nm(S.turn)}'s turn`;
     if (!room && !local) return;
