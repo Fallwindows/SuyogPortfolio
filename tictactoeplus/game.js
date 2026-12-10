@@ -200,7 +200,7 @@
     client.on('connect', () => {
       ever = true; online = true; $('net').textContent = 'Online · moves are signed and checked';
       client.subscribe(`${BASE}/lobby/+`, { qos: 1 });
-      if (topic) client.subscribe(topic, { qos: 1 });
+      if (topic) client.subscribe(topic, { qos: 1 }, requestSync);
       if (hosting) publishLobby();
       render(); renderLobbies();
     });
@@ -211,10 +211,17 @@
       if (t.startsWith(`${BASE}/lobby/`)) { onLobby(t.slice(BASE.length + 7), buf).catch(() => {}); return; }
       if (t !== topic) return;
       let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
+      if (m && m.sync === 1) { if (log.length) scheduleRepair(); return; } // someone new asked for the game
       if (!m || !Array.isArray(m.log)) return;
       serial(() => onLog(m.log));
     });
   }
+  // The relay doesn't reliably keep the room's saved (retained) log, so a newcomer asks the
+  // players in the room to send it live. Keeps asking until a game history arrives.
+  function requestSync() {
+    if (topic && !log.length && client && client.connected) client.publish(topic, '{"sync":1}', { qos: 1 });
+  }
+  setInterval(requestSync, 2500);
 
   // ---------- lobbies ----------
   const lobbies = new Map();
@@ -249,7 +256,19 @@
       if (!seatOf(S, me) && S.owners.X && !S.owners.O) serial(() => act({ type: 'join', seat: 'O', name }));
       else if (!seatOf(S, me)) err = 'Someone else just took that seat — you are watching';
     }
+    autoSeat();
   }
+  // Nobody picks a side: opening a game link puts you in whichever seat is free (the host is X).
+  let seating = false;
+  function autoSeat() {
+    if (local || !room || pendingJoin || seating || !log.length || seatOf(S, me)) return;
+    const seat = freeSeat(), name = cleanName($('name').value) || myName();
+    if (!seat || !name) return; // full: watch; no name yet: the name box asks for one
+    rememberName(name);
+    seating = true;
+    serial(() => act({ type: 'join', seat, name })).then(() => { seating = false; render(); });
+  }
+  const freeSeat = () => (!S.owners.X ? 'X' : !S.owners.O ? 'O' : null);
 
   function enterRoom(r, h) {
     if (topic && client) client.unsubscribe(topic);
@@ -257,7 +276,7 @@
     log = []; S = newGame(null); mode = 'piece';
     history.replaceState(null, '', `?room=${room}&host=${host}`);
     $('share').textContent = 'Or send this link to a friend: ' + location.href;
-    if (client && client.connected) client.subscribe(topic, { qos: 1 });
+    if (client && client.connected) client.subscribe(topic, { qos: 1 }, requestSync);
     screen('game'); render();
   }
   function leaveRoom() {
@@ -337,16 +356,16 @@
     const mine = mySeat(), seated = { X: !!S.owners.X, O: !!S.owners.O };
     const nm = (s) => (S.names[s] ? `${S.names[s]} (${s})` : s);
     const seats = $('seats'); seats.textContent = '';
-    $('nameRow').style.display = mine ? 'none' : '';
+    $('nameRow').style.display = mine || local || !freeSeat() ? 'none' : '';
     if (local) seats.textContent = `${nm('X')} vs ${nm('O')} · same computer`;
     else if (mine) seats.textContent = `You are ${nm(mine)}` + (seated.X && seated.O ? ` vs ${nm(mine === 'X' ? 'O' : 'X')}` : '');
-    else for (const s of ['X', 'O']) {
+    else if (freeSeat()) {
       const btn = document.createElement('button');
-      btn.textContent = seated[s] ? `${nm(s)} joined` : `Play as ${s}`;
-      btn.disabled = seated[s] || !online;
-      btn.onclick = () => join(s);
+      btn.textContent = 'Join game'; btn.className = 'primary';
+      btn.disabled = !online || !log.length || seating;
+      btn.onclick = join;
       seats.appendChild(btn);
-    }
+    } else seats.textContent = `${nm('X')} vs ${nm('O')} · watching`;
     const myTurn = mine && mine === S.turn && !S.winner && seated.X && seated.O;
     const hasTri = mine && S.tri[mine] > 0;
     if (!hasTri && mode === 'tri') mode = 'piece';
@@ -360,7 +379,7 @@
     else if (!online) st = 'Connecting…';
     else if (S.winner === 'draw') st = 'Draw!';
     else if (S.winner) st = (S.winner === mine ? 'You win' : `${nm(S.winner)} wins`) + (S.byTime ? ' on time' : '') + (S.winner === mine ? '! 🎉' : '!');
-    else if (!seated.X || !seated.O) st = mine ? 'Waiting for opponent…' : 'Pick a side';
+    else if (!seated.X || !seated.O) st = mine ? 'Waiting for opponent…' : !log.length ? 'Loading the game…' : seating ? 'Joining…' : 'Enter your name to join';
     else if (myTurn) st = hasTri ? 'Your turn — ▲ available' : 'Your turn — place your piece';
     else st = mine ? `${nm(S.turn)}'s turn` : `Spectating — ${nm(S.turn)}'s turn`;
     if (!room && !local) return;
@@ -384,12 +403,11 @@
     }
   }
   setInterval(renderTimer, 1000);
-  function join(seat) {
-    const name = cleanName($('name').value) || myName();
-    if (!name) { err = 'Enter your name first'; $('name').focus(); return render(); }
-    rememberName(name);
-    serial(() => act({ type: 'join', seat, name }));
+  function join() {
+    if (!cleanName($('name').value) && !myName()) { err = 'Enter your name first'; $('name').focus(); return render(); }
+    autoSeat();
   }
+  $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
   function clickCell(i) {
     const mine = mySeat();
     if (!mine || S.board[i] || S.winner || mine !== S.turn) return;
