@@ -192,21 +192,38 @@
   // Which seat this screen controls: online it's yours; on one computer it's whoever's turn it is.
   const mySeat = () => (local ? S.turn : seatOf(S, me));
 
-  function connect(i = 0) {
+  // Every player stays connected to both relays and sends everything to both, so two players can
+  // never end up on different relays (which used to happen when the first one was slow to answer).
+  // `client` fans out to whichever connections are up; duplicate messages are harmless.
+  const conns = [];
+  client = {
+    get connected() { return conns.some((c) => c.connected); },
+    publish(t, p, o) { for (const c of conns) if (c.connected) c.publish(t, p, o); },
+    subscribe(t, o, cb) { for (const c of conns) if (c.connected) c.subscribe(t, o, () => cb && cb()); },
+    unsubscribe(t) { for (const c of conns) if (c.connected) c.unsubscribe(t); },
+  };
+  function setOnline() {
+    online = client.connected;
+    $('net').textContent = online ? 'Online · moves are signed and checked' : 'Offline — reconnecting…';
+    render(); renderLobbies();
+  }
+  function connect() {
     $('net').textContent = 'Connecting to the game relay…';
     const will = { topic: `${BASE}/lobby/${me}`, payload: JSON.stringify(closedEnv), retain: true, qos: 1 };
-    client = mqtt.connect(BROKERS[i], { clientId: 'ttt_' + Sig.randomCode(14), clean: true, connectTimeout: 8000, reconnectPeriod: 3000, keepalive: 20, will });
-    let ever = false;
-    client.on('connect', () => {
-      ever = true; online = true; $('net').textContent = 'Online · moves are signed and checked';
-      client.subscribe(`${BASE}/lobby/+`, { qos: 1 });
-      if (topic) client.subscribe(topic, { qos: 1 }, requestSync);
-      if (hosting) publishLobby();
-      render(); renderLobbies();
-    });
-    client.on('offline', () => { online = false; $('net').textContent = 'Offline — reconnecting…'; render(); renderLobbies(); });
-    client.on('close', () => { if (!ever && i < BROKERS.length - 1) { client.end(true); connect(i + 1); } });
-    client.on('message', (t, buf) => {
+    for (const url of BROKERS) {
+      const c = mqtt.connect(url, { clientId: 'ttt_' + Sig.randomCode(14), clean: true, connectTimeout: 8000, reconnectPeriod: 3000, keepalive: 20, will });
+      conns.push(c);
+      c.on('connect', () => {
+        c.subscribe(`${BASE}/lobby/+`, { qos: 1 });
+        if (topic) c.subscribe(topic, { qos: 1 }, requestSync);
+        if (hosting) publishLobby();
+        setOnline();
+      });
+      c.on('offline', setOnline);
+      c.on('message', onMessage);
+    }
+  }
+  function onMessage(t, buf) {
       if (buf.length > MAX_MSG) return;
       if (t.startsWith(`${BASE}/lobby/`)) { onLobby(t.slice(BASE.length + 7), buf).catch(() => {}); return; }
       if (t !== topic) return;
@@ -214,7 +231,6 @@
       if (m && m.sync === 1) { if (log.length) scheduleRepair(); return; } // someone new asked for the game
       if (!m || !Array.isArray(m.log)) return;
       serial(() => onLog(m.log));
-    });
   }
   // The relay doesn't reliably keep the room's saved (retained) log, so a newcomer asks the
   // players in the room to send it live. Keeps asking until a game history arrives.
