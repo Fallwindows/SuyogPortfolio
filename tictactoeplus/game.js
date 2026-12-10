@@ -155,7 +155,7 @@
     else if (log.length && !same(r.entries, log)) scheduleRepair();
   }
   async function act(body) {
-    if (local) return actLocal(body);
+    if (local || botMode) return actOffline(body);
     if (!room) return;
     if (!log.length && me !== host) { err = 'Waiting for the person who made this room to pick a side'; return render(); }
     Object.assign(body, { room, seq: log.length, prev: log.length ? log[log.length - 1].h : '0', ts: Math.max(Date.now(), S.lastTs || 0) });
@@ -169,17 +169,35 @@
     afterUpdate(); render(); publish();
   }
 
-  // ---------- two players on one computer ----------
-  // Same rules (apply), no network: the seat whose turn it is makes every move.
+  // ---------- offline modes: local 2-player & optimal bot ----------
+  // Same rules (apply), no network.
   let local = false;
+  let botMode = null; // null | 'X' (human X, bot O) | 'O' (human O, bot X) | 'watch' (Bot vs Bot)
+  let botToken = 0;
+  let botThinking = false;
   const LOCAL = { X: 'local-X', O: 'local-O' };
-  async function actLocal(body) {
-    if (body.type === 'reset') { Object.assign(S, newGame(S)); S.lastTs = Date.now(); mode = 'piece'; return render(); }
+  const isBotSeat = (seat) => !!botMode && (botMode === 'watch' || seat !== botMode);
+  async function actOffline(body) {
+    if (body.type === 'reset') {
+      botToken++; botThinking = false;
+      if (botMode) {
+        const owners = { ...S.owners }, names = { ...S.names };
+        S = newGame(null);
+        S.owners = owners; S.names = names;
+      } else {
+        Object.assign(S, newGame(S));
+      }
+      S.lastTs = Date.now(); mode = 'piece';
+      render();
+      maybeScheduleBot();
+      return;
+    }
     const test = structuredClone(S);
     const e = await apply(test, { ...body, ts: Date.now() }, S.owners[S.turn]);
     if (e) { err = e; return render(); }
     S = test; mode = 'piece';
     render();
+    if (botMode && !S.winner && isBotSeat(S.turn)) maybeScheduleBot();
   }
   function startLocal() {
     const nx = cleanName($('localX').value) || 'Player 1', no = cleanName($('localO').value) || 'Player 2';
@@ -192,8 +210,48 @@
     $('share').textContent = '';
     screen('game'); render();
   }
-  // Which seat this screen controls: online it's yours; on one computer it's whoever's turn it is.
-  const mySeat = () => (local ? S.turn : seatOf(S, me));
+  function startBot(m) {
+    leaveRoom();
+    botMode = m;
+    botToken++;
+    botThinking = false;
+    S = newGame(null);
+    S.owners = { ...LOCAL };
+    S.names = m === 'watch' ? { X: 'Bot 1', O: 'Bot 2' }
+      : m === 'X' ? { X: 'You', O: 'Optimal Bot' }
+      : { X: 'Optimal Bot', O: 'You' };
+    S.lastTs = Date.now();
+    $('share').textContent = '';
+    screen('game'); render();
+    maybeScheduleBot();
+  }
+  function maybeScheduleBot() {
+    if (!botMode || S.winner || !isBotSeat(S.turn) || botThinking || typeof TTTPBot === 'undefined') return;
+    botThinking = true;
+    const tok = ++botToken;
+    const stepDelay = botMode === 'watch' ? 480 : 340;
+    const turn = S.turn;
+    const move = TTTPBot.chooseMove(S.board, turn);
+    const finishBotTurn = () => {
+      if (tok !== botToken || !botMode || S.winner) return;
+      botThinking = false;
+      if (move.piece >= 0) serial(() => tok === botToken && actOffline({ type: 'move', kind: 'piece', i: move.piece }));
+    };
+    setTimeout(() => {
+      if (tok !== botToken || !botMode || S.winner) return;
+      if (move.tri >= 0) {
+        serial(() => tok === botToken && actOffline({ type: 'move', kind: 'tri', i: move.tri })).then(() => {
+          if (tok !== botToken || !botMode) return;
+          if (S.winner || move.piece < 0) { botThinking = false; render(); return; }
+          setTimeout(finishBotTurn, stepDelay);
+        });
+      } else {
+        finishBotTurn();
+      }
+    }, stepDelay);
+  }
+  // Which seat this screen controls: online it's yours; local it's whoever's turn it is; bot mode it's your seat.
+  const mySeat = () => (local ? S.turn : botMode ? (botMode === 'watch' ? null : botMode) : seatOf(S, me));
 
   // Every player stays connected to both relays and sends everything to both, so two players can
   // never end up on different relays (which used to happen when the first one was slow to answer).
@@ -283,7 +341,7 @@
   const ROOMS_KEY = 'tttp-rooms';
   function savedRooms() { try { return JSON.parse(localStorage.getItem(ROOMS_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function saveRoom() {
-    if (!room || local || !log.length) return;
+    if (!room || local || botMode || !log.length) return;
     const all = savedRooms(); delete all[room];
     all[room] = log.map((e) => e.env);
     const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 5))) delete all[k];
@@ -292,7 +350,7 @@
   // Nobody picks a side: opening a game link puts you in whichever seat is free (the host is X).
   let seating = false, enteredAt = 0;
   function autoSeat() {
-    if (local || !room || pendingJoin || seating || !log.length || seatOf(S, me)) return;
+    if (local || botMode || !room || pendingJoin || seating || !log.length || seatOf(S, me)) return;
     const seat = freeSeat(), name = cleanName($('name').value) || myName();
     if (!seat || !name) return; // full: watch; no name yet: the name box asks for one
     rememberName(name);
@@ -315,6 +373,9 @@
   }
   function leaveRoom() {
     local = false;
+    botMode = null;
+    botToken++;
+    botThinking = false;
     closeLobby();
     if (pendingJoin) { clearTimeout(pendingJoin.timer); pendingJoin = null; }
     if (topic && client) client.unsubscribe(topic);
@@ -390,8 +451,9 @@
     const mine = mySeat(), seated = { X: !!S.owners.X, O: !!S.owners.O };
     const nm = (s) => (S.names[s] ? `${S.names[s]} (${s})` : s);
     const seats = $('seats'); seats.textContent = '';
-    $('nameRow').style.display = mine || local || !freeSeat() ? 'none' : '';
+    $('nameRow').style.display = mine || local || botMode || !freeSeat() ? 'none' : '';
     if (local) seats.textContent = `${nm('X')} vs ${nm('O')} · same computer`;
+    else if (botMode) seats.textContent = `${nm('X')} vs ${nm('O')} · optimal solver`;
     else if (mine) seats.textContent = `You are ${nm(mine)}` + (seated.X && seated.O ? ` vs ${nm(mine === 'X' ? 'O' : 'X')}` : '');
     else if (freeSeat()) {
       const btn = document.createElement('button');
@@ -403,29 +465,51 @@
     const myTurn = mine && mine === S.turn && !S.winner && seated.X && seated.O;
     const hasTri = mine && S.tri[mine] > 0;
     if (!hasTri && mode === 'tri') mode = 'piece';
+    $('bPiece').disabled = botMode === 'watch';
     $('bTri').disabled = !myTurn || !hasTri;
     $('bPiece').className = mode === 'piece' ? 'on' : '';
     $('bTri').className = mode === 'tri' ? 'on' : '';
-    $('bReset').disabled = !mine;
+    $('bSwap').hidden = !(botMode === 'X' || botMode === 'O');
+    $('bReset').disabled = !mine && !botMode;
     let st;
     if (local) st = S.winner === 'draw' ? 'Draw!' : S.winner ? `${nm(S.winner)} wins! 🎉`
       : `${nm(S.turn)}'s turn — ` + (hasTri ? '▲ available' : 'place your piece');
+    else if (botMode) {
+      if (S.winner === 'draw') st = 'Draw!';
+      else if (S.winner) st = botMode === 'watch' ? `${nm(S.winner)} wins! 🎉` : (S.winner === botMode ? 'You win! 🎉' : 'Optimal Bot wins!');
+      else if (isBotSeat(S.turn)) st = `${nm(S.turn)} is moving…`;
+      else st = hasTri ? 'Your turn — ▲ available' : 'Your turn — place your piece';
+    }
     else if (!online) st = 'Connecting…';
     else if (S.winner === 'draw') st = 'Draw!';
     else if (S.winner) st = (S.winner === mine ? 'You win' : `${nm(S.winner)} wins`) + (S.byTime ? ' on time' : '') + (S.winner === mine ? '! 🎉' : '!');
     else if (!seated.X || !seated.O) st = mine ? 'Waiting for opponent…' : !log.length ? (Date.now() - enteredAt > 10000 ? "Can't reach the other player — ask them to refresh their page" : 'Loading the game…') : seating ? 'Joining…' : 'Enter your name to join';
     else if (myTurn) st = hasTri ? 'Your turn — ▲ available' : 'Your turn — place your piece';
     else st = mine ? `${nm(S.turn)}'s turn` : `Spectating — ${nm(S.turn)}'s turn`;
-    if (!room && !local) return;
+    if (!room && !local && !botMode) return;
     $('status').textContent = err ? `${st} · ${err}` : st;
     err = '';
     renderTimer();
   }
   // Turn clock: shows the time left; when the other player runs out, this client claims the win.
-  let claiming = false;
+  // In bot mode, repurposes this line to show the exact solver verdict for the current board.
+  let claiming = false, lastEvalKey = '', lastEvalText = '';
   function renderTimer() {
     const t = $('timer'), mine = seatOf(S, me);
     if (local) { t.textContent = ''; return; }
+    if (botMode) {
+      t.className = '';
+      if (S.winner || typeof TTTPBot === 'undefined') { t.textContent = ''; return; }
+      const k = S.board.join(',') + '|' + S.turn + '|' + S.tri[S.turn];
+      if (k !== lastEvalKey) {
+        lastEvalKey = k;
+        const ev = TTTPBot.evaluate(S.board, S.turn, S.tri[S.turn] > 0);
+        const forcedWinner = ev === 1 ? S.turn : ev === -1 ? (S.turn === 'X' ? 'O' : 'X') : null;
+        lastEvalText = forcedWinner ? `Solver: ${forcedWinner} has a forced win` : 'Solver: Draw with optimal play';
+      }
+      t.textContent = lastEvalText;
+      return;
+    }
     if (!S.owners.X || !S.owners.O || S.winner || !S.lastTs) { t.textContent = ''; return; }
     const left = Math.max(0, TURN_MS - (Date.now() - S.lastTs));
     const mm = Math.floor(left / 60000), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
@@ -451,20 +535,26 @@
   $('bPiece').onclick = () => { mode = 'piece'; render(); };
   $('bTri').onclick = () => { mode = 'tri'; render(); };
   $('bReset').onclick = () => {
-    if (local) return serial(() => act({ type: 'reset' }));
+    if (local || botMode) return serial(() => act({ type: 'reset' }));
     if (!seatOf(S, me)) return;
     if (S.winner) return serial(() => act({ type: 'reset' }));
     const pw = prompt('The game is not finished yet. Enter the password to restart:');
     if (pw !== null) serial(() => act({ type: 'reset', pw }));
   };
+  $('bSwap').onclick = () => {
+    if (botMode === 'X' || botMode === 'O') startBot(botMode === 'X' ? 'O' : 'X');
+  };
   $('createBtn').onclick = createLobby;
   $('localBtn').onclick = startLocal;
+  $('botXBtn').onclick = () => startBot('X');
+  $('botOBtn').onclick = () => startBot('O');
+  $('botWatchBtn').onclick = () => startBot('watch');
   try { const [a, b] = JSON.parse(localStorage.getItem('tttp-local') || '[]'); $('localX').value = a || ''; $('localO').value = b || ''; } catch (e) {}
   $('lobbyName').addEventListener('keydown', (e) => { if (e.key === 'Enter') createLobby(); });
   $('bLeave').onclick = () => {
     const mine = seatOf(S, me);
     if (local && !S.winner && S.board.some((v) => v) && !confirm('Leave this game? It will be lost.')) return;
-    if (!local && mine && S.owners.X && S.owners.O && !S.winner && !confirm('Leave this game? You can come back with the link.')) return;
+    if (!local && !botMode && mine && S.owners.X && S.owners.O && !S.winner && !confirm('Leave this game? You can come back with the link.')) return;
     leaveRoom();
   };
   try { $('name').value = $('lobbyName').value = localStorage.getItem('tttp-name') || ''; } catch (e) {}
