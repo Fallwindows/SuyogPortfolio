@@ -17,10 +17,12 @@ window.Sig = (function () {
 
   let priv = null, pub = null, myId = null;
 
-  // storeKey: localStorage key to keep the identity across reloads (null = new identity per page load)
-  async function init(storeKey) {
+  // storeKey: storage key to keep the identity across reloads (null = new identity per page load).
+  // store: localStorage (one identity per browser, the default) or sessionStorage (one per tab).
+  async function init(storeKey, store) {
     let saved = null;
-    try { if (storeKey) saved = JSON.parse(localStorage.getItem(storeKey) || 'null'); } catch (e) {}
+    try { store = store || localStorage; } catch (e) { store = null; }
+    try { if (storeKey) saved = JSON.parse(store.getItem(storeKey) || 'null'); } catch (e) {}
     if (saved && saved.priv && saved.pub) {
       try {
         priv = await crypto.subtle.importKey('jwk', saved.priv, ALG, false, ['sign']);
@@ -32,7 +34,7 @@ window.Sig = (function () {
       priv = kp.privateKey;
       pub = b64(await crypto.subtle.exportKey('raw', kp.publicKey));
       if (storeKey) {
-        try { localStorage.setItem(storeKey, JSON.stringify({ priv: await crypto.subtle.exportKey('jwk', kp.privateKey), pub })); } catch (e) {}
+        try { store.setItem(storeKey, JSON.stringify({ priv: await crypto.subtle.exportKey('jwk', kp.privateKey), pub })); } catch (e) {}
       }
     }
     myId = await idOf(unb64(pub));

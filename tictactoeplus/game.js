@@ -18,7 +18,10 @@
 
   const LOBBY_TTL = 45000;          // a lobby with no heartbeat for this long is treated as gone
   const qs = new URLSearchParams(location.search);
-  const me = await Sig.init('tttp-key-v2');
+  // One player per tab (kept across refreshes of that tab), so two tabs in the same browser can
+  // play each other. A browser-wide identity made a second tab the same player as the first.
+  let tabStore = null; try { tabStore = sessionStorage; } catch (e) {}
+  const me = await Sig.init('tttp-key-tab', tabStore);
   // A room link carries an unguessable code and the creator's key id. A valid game history has to
   // start with the creator taking a seat, so nobody can pass off a made-up history for the room.
   const validRoom = (r, h) => typeof r === 'string' && /^[a-z0-9]{12,32}$/.test(r) && typeof h === 'string' && /^[0-9a-f]{24}$/.test(h);
