@@ -19,6 +19,7 @@ export async function generate(ctx) -> { puzzle, secret, par }
 //   secret: JSON or null, server only (hidden state; for ordinary games usually null, solution may go here).
 //   par: JSON, shown only AFTER submit (e.g. number, or {moves, ...}).
 export function validate(puzzle, secret, submission) -> { score, tiebreak, detail }
+//   4th arg ctx = { actCount, ranked }: for games with respond(), actCount = server-observed number of act calls (null on practice days). Use max(claimed, actCount) so players cannot under-report rays/plays/probes.
 //   Re-simulate from the submission. THROW on malformed/illegal input. score 0..1000 integer-ish (clamped by server),
 //   tiebreak: number, LOWER is better (moves, rays, time not trusted...). detail: flat object of small values for display.
 export function respond(puzzle, secret, actions) -> any     // optional; hidden-state games only (served by /api/act).
