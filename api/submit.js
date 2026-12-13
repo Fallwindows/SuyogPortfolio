@@ -12,8 +12,10 @@ export default async function handler(req, res) {
     if (!L || !built) return send(res, 404, { error: 'unknown game' });
     if (!okDevice(b.device)) return send(res, 400, { error: 'bad device' });
     if (!(await rateLimit(cmd, b.device, 'sub', 60, 3600))) return send(res, 429, { error: 'slow down' });
+    // Server-observed action count (ranked only); hidden-state games must use it instead of client-claimed counts.
+    const actCount = d.ranked ? (+(await cmd('GET', `acts:${d.date}:${b.game}:${b.device}`)) || 0) : null;
     let result;
-    try { result = L.validate(built.puzzle, built.secret, b.submission); }
+    try { result = L.validate(built.puzzle, built.secret, b.submission, { actCount, ranked: d.ranked }); }
     catch (e) { return send(res, 400, { error: 'invalid submission: ' + e.message }); }
     if (!result || !Number.isFinite(result.score)) return send(res, 400, { error: 'invalid submission' });
     const score = Math.max(0, Math.min(1000, Math.round(result.score)));

@@ -15,6 +15,11 @@ export default async function handler(req, res) {
     if (!Array.isArray(b.actions) || b.actions.length > 200) return send(res, 400, { error: 'bad actions' });
     const r = L.respond(built.puzzle, built.secret, b.actions);
     if (r && r.error) return send(res, 400, r);
+    if (d.ranked) { // server-side count of how many actions this device really used (anti-cheat for ray/play/probe counts)
+      const k = `acts:${d.date}:${b.game}:${b.device}`;
+      const prev = +(await cmd('GET', k)) || 0;
+      if (b.actions.length > prev) await cmd('SET', k, String(b.actions.length), 'EX', 60 * 60 * 72);
+    }
     send(res, 200, { response: r });
   } catch (e) { send(res, 500, { error: String(e.message || e) }); }
 }
