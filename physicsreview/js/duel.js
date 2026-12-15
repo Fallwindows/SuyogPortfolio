@@ -353,6 +353,7 @@ PRNet.ready.then(function () {
     return `<h3 style="font-size:16px">Visual explanation</h3>
       ${svg ? `<div class="visual">${svg}</div>` : ''}
       <ol>${p.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+      ${l && window.PRCore ? PRCore.strip(l.id) : ''}
       ${l ? `<p style="margin-top:12px"><a href="${PR.path}/learn.html#${l.id}" target="_blank" rel="noopener">Review the lesson: ${PR.esc(l.title)} →</a></p>` : ''}`;
   }
 

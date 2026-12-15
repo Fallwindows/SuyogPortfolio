@@ -44,6 +44,7 @@
     const body = document.createElement('div');
     main.append(head, body);
     try { cleanup = l.render(body); } catch (e) { body.innerHTML = `<p class="feedback bad">This lesson failed to load: ${PR.esc(e.message)}</p>`; console.error(e); }
+    if (window.PRCore) { try { PRCore.decorate(l, body, main); } catch (e) { console.error(e); } }
     const prev = lessons[idx - 1], next = lessons[idx + 1];
     const nav = document.createElement('div');
     nav.className = 'lesson-nav';

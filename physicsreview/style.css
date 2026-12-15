@@ -315,3 +315,58 @@ dialog.past::backdrop { background: rgba(0,0,0,.35); }
   :root:not([data-theme="light"]) .pill.u12 { background: #2a1f4a; color: #c4b5fd; }
   :root:not([data-theme="light"]) .pill.u13 { background: #3a2a0c; color: #fcd34d; }
 }
+
+/* ---------- core-idea repetition ---------- */
+.topbar nav .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--pos); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.topbar nav .count[hidden] { display: none; }
+.core-box, .core-warm { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 8px 0 24px; background: var(--surface); }
+.core-box { border-left: 4px solid var(--accent); }
+.core-box ul { margin: 10px 0 0 20px; }
+.core-box li { margin: 6px 0; }
+.core-box.compact { margin: 14px 0 0; }
+.core-head { display: grid; gap: 2px; }
+.core-head .muted { font-size: 14px; }
+.core-warm { background: var(--surface-2); }
+.core-warm .recall { background: var(--surface); }
+.core-end { margin-top: 36px; }
+.core-more { margin-top: 12px; }
+.recall { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; background: var(--surface); }
+.recall-tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.recall-ask { font-weight: 600; margin-bottom: 10px; }
+.recall-say, .recall-rate { display: none; }
+.recall.shown .recall-show { display: none; }
+.recall.shown .recall-say { display: block; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--text); }
+.recall.shown .recall-rate { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.recall.rated .recall-rate { display: none; }
+.recall-done { font-size: 14px; margin-top: 8px; }
+.recall.ok { border-color: var(--good); }
+.recall.miss { border-color: var(--warn); }
+.recall.big { border: 0; padding: 8px 0 0; margin: 0; }
+.recall.big .recall-ask { font-size: clamp(20px, 3vw, 26px); line-height: 1.3; letter-spacing: -.01em; margin-bottom: 16px; }
+.recall.big .recall-say { font-size: 18px; padding: 14px 16px; }
+.recall.big .btn { padding: 10px 16px; font-size: 15px; }
+.review-cta { display: flex; flex-direction: column; justify-content: space-between; margin-top: 16px; color: var(--text); border-left: 4px solid var(--pos); }
+.review-cta:hover { text-decoration: none; border-color: var(--pos); }
+.review-cta h2 { font-size: 20px; margin: 8px 0 6px; }
+.review-due { margin-top: 12px; font-weight: 600; color: var(--pos); }
+.review-stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 20px; }
+.review-stats div { display: grid; }
+.review-stats b { font-size: 32px; line-height: 1.1; }
+.review-stats span { font-size: 14px; color: var(--muted); }
+.review-deck { margin-top: 8px; padding: 22px; }
+.review-h { font-size: 20px; margin-bottom: 6px; }
+.deck-top { display: flex; justify-content: space-between; gap: 12px; }
+.deck-bar { height: 6px; border-radius: 3px; background: var(--surface-2); margin: 10px 0 14px; overflow: hidden; }
+.deck-bar i { display: block; height: 100%; background: var(--accent); }
+.deck-lesson { margin-top: 12px; font-size: 14px; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.cram { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cram .btn { display: inline-flex; gap: 8px; align-items: center; }
+.idea-unit { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 10px 0; }
+.idea-unit summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px 16px; cursor: pointer; }
+.idea-list { list-style: none; padding: 0 16px 10px; }
+.idea-list li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 15px; }
+.dots { display: flex; gap: 4px; padding-top: 7px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+.dots i.on { background: var(--good); }
+.btn:focus-visible, .recall button:focus-visible, .topbar a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

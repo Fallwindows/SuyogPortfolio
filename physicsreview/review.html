@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Core ideas review · Physics Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/physicsreview/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/physicsreview/">Physics Review</a>
+    <nav>
+      <a href="/physicsreview/learn.html">Learn</a>
+      <a href="/physicsreview/review.html" class="active">Review <span class="count" data-review-count hidden></span></a>
+      <a href="/physicsreview/duel.html">1v1</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <h1>Core ideas review</h1>
+      <p>The one-line truths every lesson builds on, brought back on a schedule: tomorrow, then in 2, 4, 7 and 15 days. Say each answer out loud before you check it.</p>
+      <div class="review-stats" id="rvStats"></div>
+    </section>
+    <section class="card review-deck" id="deck" aria-live="polite"></section>
+    <section style="margin-top:28px">
+      <h2 class="review-h">Cram a whole unit</h2>
+      <p class="muted">Every core idea in the unit, shuffled, whether you have met it yet or not. Use this the night before a test.</p>
+      <div class="cram" id="cram"></div>
+    </section>
+    <section style="margin-top:28px">
+      <h2 class="review-h">All core ideas</h2>
+      <p class="muted">Dots show how many times in a row you have had it: five means it is solid.</p>
+      <div id="allIdeas"></div>
+    </section>
+  </main>
+  <script src="/physicsreview/js/pr.js"></script>
+  <script src="/physicsreview/js/core-ideas.js"></script>
+  <script src="/physicsreview/js/core.js"></script>
+  <script src="/physicsreview/js/review.js"></script>
+</body>
+</html>

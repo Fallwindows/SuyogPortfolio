@@ -15,6 +15,7 @@
     <a class="brand" href="/physicsreview/">Physics Review</a>
     <nav>
       <a href="/physicsreview/learn.html">Learn</a>
+      <a href="/physicsreview/review.html">Review <span class="count" data-review-count hidden></span></a>
       <a href="/physicsreview/duel.html">1v1</a>
     </nav>
   </header>
@@ -37,12 +38,20 @@
         <p style="margin-top:12px;font-weight:600;color:var(--accent)">Find a match →</p>
       </a>
     </div>
+    <a class="card review-cta" href="/physicsreview/review.html" id="reviewCard">
+      <div><span class="pill u13">Review</span>
+      <h2>Core ideas, on repeat</h2>
+      <p class="muted">The one-line truths each lesson builds on ("moving charges create magnetic fields"), brought back tomorrow, then in 2, 4, 7 and 15 days until they stick.</p></div>
+      <p class="review-due" id="reviewDue">Open the review deck →</p>
+    </a>
     <section class="card" style="margin-top:16px" id="statsCard">
       <h2 style="font-size:18px">Your progress <span class="muted" style="font-size:13px;font-weight:400">· saved in this browser</span></h2>
       <div class="stats" id="stats"></div>
     </section>
   </main>
   <script src="/physicsreview/js/pr.js"></script>
+  <script src="/physicsreview/js/core-ideas.js"></script>
+  <script src="/physicsreview/js/core.js"></script>
   <script src="/physicsreview/js/home.js"></script>
 </body>
 </html>

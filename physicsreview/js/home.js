@@ -13,3 +13,10 @@
     return `<div class="row"><span><span class="pill u${t.unit}">P${PR.unitInfo(t.unit).course.slice(-1)} U${PR.unitInfo(t.unit).n}</span> ${esc(topic)}</span><span class="bar"><i style="width:${pct}%"></i></span><span class="muted mono">${t.right}/${t.tries}</span></div>`;
   }).join('');
 })();
+// Core-idea review call to action.
+(function () {
+  if (!window.PRCore) return;
+  const n = PRCore.due().length, met = Object.keys(PRCore.load()).length;
+  const el = document.getElementById('reviewDue');
+  if (el) el.textContent = n ? `${PRCore.plural(n, 'idea')} due today: review now →` : met ? `All caught up: ${met} of ${PRCore.IDEAS.length} ideas in rotation →` : `${PRCore.IDEAS.length} core ideas: open the deck →`;
+})();
