@@ -104,6 +104,8 @@ window.PR = (function () {
     13: { course: 'AP Physics 1', n: 3, name: 'Work, Energy, and Power', rank: 3 },
     1: { course: 'AP Physics 2', n: 1, name: 'Electrostatics', rank: 4 },
     2: { course: 'AP Physics 2', n: 2, name: 'Circuits', rank: 5 },
+    3: { course: 'AP Physics 2', n: 3, name: 'Magnetism and Electromagnetic Induction', rank: 6 },
+    4: { course: 'AP Physics 2', n: 4, name: 'Thermodynamics', rank: 7 },
   };
   const unitInfo = (u) => UNITS[u] || { course: '', n: u, name: '', rank: 99 };
   // "Unit 1 · Kinematics"

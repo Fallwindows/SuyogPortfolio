@@ -370,3 +370,10 @@ dialog.past::backdrop { background: rgba(0,0,0,.35); }
 .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
 .dots i.on { background: var(--good); }
 .btn:focus-visible, .recall button:focus-visible, .topbar a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.pill.u3 { background: #e0f2fe; color: #075985; }
+.pill.u4 { background: #fee2e2; color: #991b1b; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pill.u3 { background: #0c2a3d; color: #7dd3fc; }
+  :root:not([data-theme="light"]) .pill.u4 { background: #3b1717; color: #fca5a5; }
+}
