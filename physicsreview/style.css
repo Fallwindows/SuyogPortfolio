@@ -377,3 +377,42 @@ dialog.past::backdrop { background: rgba(0,0,0,.35); }
   :root:not([data-theme="light"]) .pill.u3 { background: #0c2a3d; color: #7dd3fc; }
   :root:not([data-theme="light"]) .pill.u4 { background: #3b1717; color: #fca5a5; }
 }
+
+/* ---------- 1.16 test yourself ---------- */
+.et-bar { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin: 18px 0 6px; }
+.et-modes { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.et-mode { font: inherit; font-weight: 600; text-align: left; padding: 8px 14px; border-radius: 9px; border: 0; cursor: pointer; background: transparent; color: var(--text); }
+.et-mode small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.et-mode[aria-selected="true"] { background: var(--surface); box-shadow: var(--shadow); color: var(--accent); }
+.et-len { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 500; }
+.et-best { font-size: 14px; margin: 4px 0; }
+.et-help { font-size: 14px; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); margin: 8px 0 14px; }
+.lesson ol.et-list { list-style: none; margin: 0; padding: 0; counter-reset: et; }
+.et-q { counter-increment: et; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 12px !important; background: var(--surface); }
+.et-q.ok { border-color: var(--good); }
+.et-q.bad { border-color: var(--bad); }
+.et-tag { font-size: 12.5px; margin-bottom: 6px; }
+.et-stem { font-weight: 600; }
+.et-stem::before { content: counter(et) ". "; color: var(--accent); }
+.et-fig { margin: 10px 0; display: flex; justify-content: center; }
+.et-opts { display: grid; gap: 6px; margin-top: 10px; }
+.et-opts label { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); cursor: pointer; }
+.et-opts label:hover { background: var(--surface-2); }
+.et-opts input { accent-color: var(--accent); }
+.et-opts label.right { background: var(--good-soft); border-color: var(--good); }
+.et-opts label.wrong { background: var(--bad-soft); border-color: var(--bad); }
+.et-key { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--surface-2); color: var(--muted); }
+.et-num { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; font-weight: 500; }
+.et-num input { width: 180px; font-family: "JetBrains Mono", monospace; }
+.et-num input.right { border-color: var(--good); background: var(--good-soft); }
+.et-num input.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.et-why { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); font-size: 15px; }
+.et-foot { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.et-score { display: flex; gap: 18px; align-items: center; padding: 16px; border-radius: var(--radius); border: 2px solid var(--good); background: var(--surface); }
+.et-score.bad { border-color: var(--warn); }
+.et-pct { font-size: 34px; font-weight: 700; line-height: 1; text-align: center; min-width: 90px; }
+.et-pct small { display: block; font-size: 14px; color: var(--muted); font-weight: 500; margin-top: 4px; }
+.et-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.et-topic { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: var(--good-soft); color: var(--good); font-weight: 600; }
+.et-topic.bad { background: var(--bad-soft); color: var(--bad); }
+.et-review { margin-top: 8px; font-size: 14px; }
