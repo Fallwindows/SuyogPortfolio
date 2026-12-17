@@ -1,0 +1,8 @@
+html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #e5e7eb; }
+#host, #host canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.top { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 14px 18px; pointer-events: none; }
+.top a { color: #e5e7eb; text-decoration: none; pointer-events: auto; opacity: .85; }
+.top a:hover { opacity: 1; }
+.top span { opacity: .6; }
+.pill { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 14px; border-radius: 999px; background: rgba(17, 24, 39, .8); }
+.hint { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; opacity: .55; font-size: 12px; pointer-events: none; }
