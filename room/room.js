@@ -18,7 +18,10 @@ scene.background = new THREE.Color(0x0b0d10);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.02, 200);
 scene.add(new SparkRenderer({ renderer }));
 
-const splat = new SplatMesh({ url: cfg.splat });
+// ?v=<name> previews another splat from /room/scenes (e.g. ?v=room_quick for the ungraded one).
+const alt = new URLSearchParams(location.search).get("v");
+const url = alt && /^[a-z0-9_]+$/.test(alt) ? `/room/scenes/${alt}.spz` : cfg.splat;
+const splat = new SplatMesh({ url });
 scene.add(splat);
 Promise.resolve(splat.initialized)
   .then(() => (status.style.display = "none"))
@@ -26,7 +29,12 @@ Promise.resolve(splat.initialized)
 
 // First-person look-around from the capture position.
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
-const start = cfg.start || { pos: [0, 0, 0], yaw: 0, pitch: 0 };
+const q = new URLSearchParams(location.search);
+const start = { ...(cfg.start || { pos: [0, 0, 0], yaw: 0, pitch: 0 }) };
+// ?pos=x,y,z&yaw=&pitch= overrides the start pose (for picking a good one).
+if (q.get("pos")) start.pos = q.get("pos").split(",").map(Number);
+if (q.get("yaw")) start.yaw = Number(q.get("yaw"));
+if (q.get("pitch")) start.pitch = Number(q.get("pitch"));
 function reset() {
   camera.position.fromArray(start.pos);
   euler.set(start.pitch || 0, start.yaw || 0, 0);

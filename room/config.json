@@ -1,6 +1,6 @@
 {
-  "label": "Room · quick preview",
-  "splat": "/room/scenes/room_quick.spz",
-  "start": { "pos": [0, 0, 0], "yaw": 0, "pitch": 0 },
+  "label": "Room · Insta360 X5 Gaussian splat",
+  "splat": "/room/scenes/room_v2.spz",
+  "start": { "pos": [1.229, -2.64, -5.788], "yaw": -3.014, "pitch": 0.201 },
   "speed": 3
 }
